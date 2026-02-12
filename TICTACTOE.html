@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dare Tac Toe 🎉</title>
+  <!-- Google Fonts for playful look -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet">
+  <style>
+    /* --- CSS Styling --- */
+    :root {
+      --main-bg: #f5f6fa;
+      --board-bg: #ffffffcc;
+      --primary: #ffb400;
+      --accent: #23c9ff;
+      --win: #2ecc40;
+      --lose: #ff6f61;
+      --cell: #fff;
+      --shadow: 0 4px 20px rgba(30,30,30,0.09);
+      --modal-bg: #fff6e7;
+      --text: #232946;
+      --text-invert: #fff;
+      --modal-shadow: 0 8px 32px rgba(50,50,50,0.13);
+    }
+    [data-theme="dark"] {
+      --main-bg: #25262b;
+      --board-bg: #333546e0;
+      --primary: #ffaf40;
+      --accent: #60d7fd;
+      --win: #4ccb44;
+      --lose: #ff928b;
+      --cell: #3c3f51;
+      --shadow: 0 6px 32px rgba(0,0,0,0.35);
+      --modal-bg: #383852;
+      --text: #fff;
+      --text-invert: #232946;
+      --modal-shadow: 0 12px 36px rgba(0,0,0,0.25);
+    }
+    body {
+      background: linear-gradient(135deg, var(--main-bg) 0%, var(--accent) 100%);
+      min-height:100vh;margin:0;padding:0;
+      font-family: 'Fredoka', Arial, sans-serif;
+      color: var(--text);
+      transition: background 0.45s;
+    }
+    .container {
+      margin: 0 auto; max-width: 430px;
+      padding:22px 8px 40px 8px;
+      box-sizing:border-box;
+      min-height:100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    h1 {
+      font-size:2.3rem;
+      color: var(--primary);
+      letter-spacing:1px;
+      margin-bottom:13px;margin-top:8px;
+      text-shadow: 0 3px 8px #0002;
+      text-align:center;
+    }
+    .mode-select, .settings-bar {
+      margin:10px 0;
+      display: flex;gap:10px;justify-content:center;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .btn, .toggle {
+      outline:none;
+      border:0;
+      padding:11px 26px;
+      border-radius:30px;
+      font-size:1rem;
+      font-family: inherit;
+      font-weight: 600;
+      background:var(--accent);
+      color:var(--text-invert);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.13s,box-shadow 0.18s,background 0.26s;
+      margin:2px 0;
+      user-select:none;
+      will-change:transform;
+    }
+    .btn:active, .toggle:active {transform:scale(0.92);}
+    .toggle.selected,
+    .btn.selected {background:var(--primary);color:var(--text);}
+    /* Scoreboard */
+    .scoreboard {
+      margin:18px 0 12px 0;
+      background: var(--board-bg);
+      border-radius:19px;
+      box-shadow: var(--shadow);
+      padding:10px 21px 12px 21px;
+      display:flex;
+      font-size:1.13rem;
+      gap:28px;
+      justify-content: center;
+      align-items: center;
+    }
+    .scoreboard span {font-weight:600;}
+    /* Game Board */
+    .board {
+      background: var(--board-bg);
+      border-radius:36px;
+      box-shadow: var(--shadow);
+      display:grid; grid-template-columns: repeat(3, 92px); grid-template-rows: repeat(3, 92px);
+      gap: 17px;
+      padding:19px;
+      margin-top: 12px;
+      margin-bottom: 16px;
+      transition: background 0.29s;
+      position:relative;
+    }
+    .cell {
+      background:var(--cell);
+      border-radius:36px;
+      box-shadow: 0 2px 7px #0002;
+      cursor:pointer;
+      font-size:2.5rem;
+      color:var(--accent);
+      font-family: inherit;
+      display:flex;
+      align-items:center;justify-content:center;
+      transition: background 0.17s, box-shadow .22s, color 0.18s, transform 0.18s;
+      user-select:none;
+      position:relative;
+      will-change:transform;
+      z-index:1;
+    }
+    .cell.x { color: var(--primary); animation:popcell 0.18s;}
+    .cell.o { color: var(--accent); animation:popcell 0.18s;}
+    .cell:not(.filled):hover {
+      background: linear-gradient(120deg, #fff5cf 0%, var(--accent) 100%);
+      transform:scale(1.07) rotate(-5deg);
+      box-shadow: 0 6px 20px #23c9ff2a;
+    }
+    @keyframes popcell {
+      0%{transform:scale(0.85);}
+      100%{transform:scale(1);}
+    }
+    .cell.win {
+      background: linear-gradient(100deg, var(--win) 50%, var(--primary) 100%);
+      color:var(--text-invert)!important;
+      animation: popcell 0.3s, wincol 0.55s;
+      box-shadow: 0 10px 28px #2ecc405a;
+    }
+    @keyframes wincol {
+      0%{background:var(--cell);}
+      50%{background:var(--win);}
+      100%{}
+    }
+    /* Mobile responsiveness */
+    @media (max-width: 560px){
+      .board {grid-template-columns: repeat(3, 21vw);grid-template-rows: repeat(3, 21vw);padding:10px;}
+      .cell {font-size:8vw;}
+    }
+    /* Modal Popup */
+    .modal-bg {
+      position: fixed;top:0;left:0;width:100vw;height:100vh;
+      background: rgba(0,0,0,0.33);z-index:1499;
+      display: flex;align-items:center;justify-content:center;
+      opacity:0;pointer-events:none;
+      transition: all 0.33s;
+    }
+    .modal-bg.show {
+      opacity:1;
+      pointer-events:all;
+    }
+    .modal {
+      min-width:288px;max-width:95vw;
+      background: var(--modal-bg);
+      color:var(--text);
+      border-radius:33px;
+      box-shadow: var(--modal-shadow);
+      padding: 33px 30px 22px 30px;
+      transform: translateY(60px) scale(0.8);
+      animation: modalpop 0.45s cubic-bezier(.68,-0.55,.27,1.55) forwards;
+      display:flex; flex-direction:column; align-items:center;
+      text-align:center;
+      font-size:1.19rem;
+      gap:10px;
+    }
+    @keyframes modalpop {
+      0%{transform: translateY(60px) scale(0.80);}
+      65%{transform: translateY(-14px) scale(1.05);}
+      100%{transform: translateY(0) scale(1);}
+    }
+    .modal h2 {
+      font-size:1.6rem; margin-top:0;margin-bottom:6px;
+    }
+    .dare {
+      font-size:1.3rem;
+      color: var(--primary);
+      font-family:inherit;
+      margin:13px 0 7px 0;
+      word-break:break-word;
+      font-weight:650;
+    }
+    .modal .btn {
+      margin-top:16px;width:100%;
+      padding:12px 0;
+      font-size:1.10rem;
+      border-radius:20px;
+      font-weight: 700;
+    }
+    /* Settings area toggle styles */
+    .settings-bar {
+      gap:13px;
+    }
+    .toggle {
+      width:38px; height:38px;
+      border-radius:50%;
+      background: var(--cell);
+      color:var(--accent);
+      border: 2px solid var(--accent);
+      padding:0;
+      display:inline-flex; align-items:center; justify-content:center;
+      font-size:1.22rem;
+      position:relative;
+      box-shadow:none;
+      transition: background 0.15s;
+    }
+    .toggle.selected {
+      background: var(--primary); color:var(--text); border-color:var(--primary);
+    }
+    /* Confetti (bonus feature) */
+    .confetti {
+      pointer-events:none;
+      position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3999;
+      overflow:hidden;
+      mix-blend-mode:lighten;
+    }
+    /* Misc */
+    .credit {font-size:0.85rem;margin-top:25px;opacity:0.68;}
+    .credit a {color:inherit}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Dare Tac Toe 🎉</h1>
+    <div class="mode-select" id="modeSelect">
+      <button class="btn selected" data-mode="pvp">Player vs Player</button>
+      <button class="btn" data-mode="pvc">Player vs Computer</button>
+    </div>
+    <div class="settings-bar">
+      <button class="toggle" id="toggleDark" title="Dark mode 🌙">🌙</button>
+      <button class="toggle" id="toggleSound" title="Sound on/off 🔊">🔊</button>
+      <button class="btn" id="resetScore">Reset Scores</button>
+    </div>
+    <div class="scoreboard" id="scoreboard">
+      <span id="scoreX">😎 0</span> 
+      <span>Draws: <span id="scoreDraw">0</span></span>
+      <span id="scoreO">🤖 0</span>
+    </div>
+    <div class="board" id="board"></div>
+    <div style="text-align:center;">
+      <button class="btn" id="restartBtn">Restart</button>
+    </div>
+    <div class="credit">
+      <a href="#" target="_blank" rel="noopener">🕹️ By YourName – Source: ChatGPT</a>
+    </div>
+  </div>
+  <!-- Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal" id="modal">
+      <h2 id="modalTitle"></h2>
+      <div class="dare" id="modalDare"></div>
+      <button class="btn" id="modalBtn">OK</button>
+    </div>
+  </div>
+  <!-- Confetti Canvas (hidden unless win and enabled) -->
+  <canvas id="confetti" class="confetti" style="display:none;"></canvas>
+  <audio id="soundMove" src="https://cdn.jsdelivr.net/gh/derickkeller/tictactoe-sfx/move.wav" preload="auto"></audio>
+  <audio id="soundWin" src="https://cdn.jsdelivr.net/gh/derickkeller/tictactoe-sfx/win.wav" preload="auto"></audio>
+  <script>
+    // --- JavaScript Logic ---
+
+    /* ==== GAME STATE ==== */
+    const board = document.getElementById('board');
+    const modeBtns = document.querySelectorAll('[data-mode]');
+    const restartBtn = document.getElementById('restartBtn');
+    const resetScoreBtn = document.getElementById('resetScore');
+    const scoreX = document.getElementById('scoreX');
+    const scoreO = document.getElementById('scoreO');
+    const scoreDraw = document.getElementById('scoreDraw');
+    const modeSelect = document.getElementById('modeSelect');
+    const modalBg = document.getElementById('modalBg');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDare = document.getElementById('modalDare');
+    const modalBtn = document.getElementById('modalBtn');
+    const confettiCanvas = document.getElementById('confetti');
+    // SFX
+    const soundMove = document.getElementById('soundMove');
+    const soundWin  = document.getElementById('soundWin');
+    // Toggles
+    const darkToggle = document.getElementById('toggleDark');
+    const soundToggle = document.getElementById('toggleSound');
+    // LOCALSTORAGE keys
+    const SCORE_KEY = 'dare-tac-toe-score', DARK_KEY = 'dare-tac-toe-dark', SOUND_KEY = 'dare-tac-toe-soundon';
+    // Dares
+    const dares = [
+      "Do 5 jumping jacks!",
+      "Sing your favorite song for 10 seconds 🎶",
+      "Speak in a funny voice for 1 minute 😂",
+      "Send a random emoji to a friend 📱",
+      "Do a silly dance for 15 seconds 💃",
+      "Balance a spoon on your nose for 10 seconds 🥄",
+      "Pretend to be a cat for 20 seconds 🐱",
+      "Do your best robot impression 🤖",
+      "Jump up and down 8 times!",
+      "Spin around in a circle 5 times 🌀",
+      "Make the silliest face you can 😜",
+      "Tell a joke, doesn't matter if it’s funny!",
+      "Act like a chicken for 15 seconds 🐔",
+      "Waddle like a penguin for 20 seconds 🐧",
+      "Hop on one foot for 10 seconds!",
+      "Say the alphabet backwards as far as you can!",
+      "Draw a smiley face in the air with your finger 😃",
+      "Pretend to be an airplane for 15 seconds ✈️",
+      "Whistle your favorite tune",
+      "Clap your hands 12 times quickly 👏",
+      "Name 3 animals in 5 seconds!",
+      "March in place for 20 seconds!",
+      "Tell everyone your favorite color!",
+      "Do your best superhero pose 🦸"
+    ];
+    // Board, 'X', 'O', or null
+    let cells = Array(9).fill(null);
+    let playerTurn = 'X';
+    // Score
+    let score = { X: 0, O: 0, D: 0 };
+    let gameMode = 'pvp'; // default: player vs player
+    let canMove = true;
+    let soundOn = true;
+    let dark = false;
+
+    // --- UI helpers ---
+    function renderBoard() {
+      board.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        let el = document.createElement('div');
+        el.className = 'cell';
+        if (cells[i]) {
+          el.textContent = cells[i];
+          el.classList.add(cells[i].toLowerCase(), 'filled');
+        }
+        el.dataset.idx = i;
+        if (canMove && !cells[i]) el.tabIndex=0;
+        el.addEventListener('click', onCellClick);
+        el.addEventListener('keypress', (e)=>{if((e.key===" "||e.key==="Enter")&&!cells[i]&&canMove)onCellClick.call(el,e)});
+        board.appendChild(el);
+      }
+    }
+    function animateWinLine(indices) {
+      for (const idx of indices) {
+        board.children[idx].classList.add('win');
+      }
+    }
+    function playSFX(name) {
+      if (!soundOn) return;
+      try {
+        if (name==='move') {
+          soundMove.currentTime=0;soundMove.play();
+        }
+        if (name==='win') {
+          soundWin.currentTime=0;soundWin.play();
+        }
+      } catch(e){}
+    }
+
+    // --- GAME LOGIC ---
+    function onCellClick(e) {
+      if (!canMove) return;
+      let idx = Number(this.dataset.idx);
+      if (cells[idx]) return; // already filled
+      cells[idx] = playerTurn;
+      this.classList.add(playerTurn === 'X' ? 'x' : 'o');
+      this.textContent = playerTurn;
+      playSFX('move');
+      let win = checkWinner();
+      if (win) {
+        gameOver(win);
+        return;
+      }
+      if (cells.every(cell => cell)) {
+        gameOver('draw');
+        return;
+      }
+      // Switch turn
+      playerTurn = (playerTurn === 'X') ? 'O' : 'X';
+      renderBoard();
+      if (gameMode === 'pvc' && playerTurn === 'O' && canMove) {
+        canMove = false;
+        setTimeout(aiMove, 580); // AI "thinks"
+      }
+    }
+    function aiMove() {
+      // Simple AI: Try to win > block player > pick random
+      let moves = availableMoves(cells);
+      if (moves.length === 0) return;
+      let move;
+      // 1. Win if possible
+      move = findBestMove('O');
+      if (move !== null) { processAIMove(move);return;}
+      // 2. Block X if about to win
+      move = findBestMove('X');
+      if (move !== null) { processAIMove(move);return;}
+      // 3. Otherwise pick random
+      move = moves[Math.floor(Math.random()*moves.length)];
+      processAIMove(move);
+    }
+    function processAIMove(idx) {
+      setTimeout(()=>{
+        cells[idx] = 'O';
+        playSFX('move');
+        renderBoard();
+        let win = checkWinner();
+        if (win) {
+          gameOver(win);
+        } else if (cells.every(cell => cell)) {
+          gameOver('draw');
+        } else {
+          playerTurn = 'X';
+          canMove = true;
+        }
+      }, 220);
+    }
+    function availableMoves(b) {
+      let arr=[];for(let i=0;i<9;i++)if(!b[i])arr.push(i);
+      return arr;
+    }
+    function findBestMove(mark) {
+      // returns index if a win/block possible, else null
+      for (let combo of winCombos) {
+        let c = combo.map(idx=>cells[idx]);
+        if (c.filter(x=>x===mark).length===2 && c.includes(null)) {
+          return combo[c.indexOf(null)];
+        }
+      }
+      return null;
+    }
+    // All win combos
+    const winCombos = [
+      [0,1,2], [3,4,5], [6,7,8],
+      [0,3,6], [1,4,7], [2,5,8],
+      [0,4,8], [2,4,6]
+    ];
+    function checkWinner() {
+      for (let combo of winCombos) {
+        let [a,b,c]=combo;
+        if (cells[a] && cells[a]===cells[b] && cells[b]===cells[c]) {
+          animateWinLine(combo);
+          return cells[a] === 'X' ? 'X' : 'O';
+        }
+      }
+      return null;
+    }
+    function gameOver(winner) {
+      canMove=false;
+      setTimeout(()=>{
+        playSFX('win');
+        if (winner==='draw') {
+          score.D++;
+          updateScore();
+          showModal("It's a draw! 🤝", "", false);
+        } else {
+          if (gameMode==='pvc') {
+            if (winner==='X') {score.X++;updateScore();showModal('You win 🎉', '', false);if (confettiEnabled) launchConfetti();}
+            else {score.O++;updateScore();showModal("You lost!", pickDare(), true);}
+          } else {
+            score[winner]++;
+            updateScore();
+            showModal
